@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Kanji JFT Basic A2</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            jp: ['"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            washi: '#FAF8F5',
+            ink: '#1E242B',
+            indigoJp: '#2B4C7E',
+            sakura: '#E88D8D',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Utilitas 3D Flip Card */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+    }
+
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Animasi transisi saat mengganti kartu berikutnya */
+    @keyframes cardPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-card-in {
+      animation: cardPopIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Mencegah seleksi teks tidak sengaja saat mengetuk kartu cepat */
+    .no-select {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-washi text-ink min-h-screen flex flex-col justify-between antialiased selection:bg-indigoJp/20">
+
+  <!-- Header & Kontrol Filter -->
+  <header class="w-full max-w-2xl mx-auto px-4 pt-5 pb-2">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigoJp text-white font-jp font-bold text-sm shadow-sm">漢</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-800">Flashcard Kanji JFT Basic A2</h1>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Putaran tanpa akhir • Ketuk kartu untuk membalik</p>
+      </div>
+
+      <!-- Tombol Mode Urutan & Reset -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button
+          id="btn-order-toggle"
+          type="button"
+          onclick="toggleOrderMode()"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 active:scale-95 transition shadow-xs flex items-center gap-1.5"
+          title="Ubah urutan kartu (Urut PDF atau Acak)"
+        >
+          <span id="order-icon">🔢</span>
+          <span id="order-label">Urut PDF</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="confirmResetCycle()"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 active:scale-95 transition shadow-xs flex items-center gap-1.5"
+          title="Mulai ulang dari soal ke-1"
+        >
+          <span>🔄</span>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Level -->
+    <div class="grid grid-cols-4 gap-1.5 p-1 bg-slate-200/70 rounded-2xl mb-3" role="tablist" aria-label="Filter Level Kanji">
+      <button type="button" data-level="ALL" onclick="setLevelFilter('ALL')" class="level-tab py-2 px-2 rounded-xl text-xs font-semibold transition bg-white text-indigoJp shadow-xs">
+        Semua (<span id="count-ALL">0</span>)
+      </button>
+      <button type="button" data-level="A1" onclick="setLevelFilter('A1')" class="level-tab py-2 px-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+        A1 (<span id="count-A1">0</span>)
+      </button>
+      <button type="button" data-level="A2.1" onclick="setLevelFilter('A2.1')" class="level-tab py-2 px-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+        A2.1 (<span id="count-A2.1">0</span>)
+      </button>
+      <button type="button" data-level="A2.2" onclick="setLevelFilter('A2.2')" class="level-tab py-2 px-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+        A2.2 (<span id="count-A2.2">0</span>)
+      </button>
+    </div>
+
+    <!-- Bar Statistik Ringan -->
+    <div class="grid grid-cols-3 gap-2 bg-white/90 border border-slate-200/80 rounded-2xl px-3 py-2.5 shadow-xs text-center">
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Putaran</div>
+        <div class="text-sm sm:text-base font-bold text-indigoJp" id="stat-round">Ke-1</div>
+      </div>
+      <div class="border-x border-slate-100">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Sisa Putaran Ini</div>
+        <div class="text-sm sm:text-base font-bold text-slate-800">
+          <span id="stat-remaining">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="stat-total-pool">0</span></span>
+        </div>
+      </div>
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Terjawab</div>
+        <div class="text-sm sm:text-base font-bold text-emerald-600" id="stat-answered">0</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Area Utama Flashcard -->
+  <main class="flex-1 flex flex-col items-center justify-center w-full max-w-xl mx-auto px-4 py-3">
+    <!-- Toast Notifikasi Ringan -->
+    <div id="toast-banner" class="h-7 mb-2 flex items-center justify-center">
+      <span id="toast-text" class="opacity-0 transition-opacity duration-300 text-xs font-medium px-3 py-1 rounded-full bg-indigoJp/10 text-indigoJp">
+        Putaran baru dimulai!
+      </span>
+    </div>
+
+    <!-- Kontainer Kartu 3D -->
+    <div id="card-wrapper" class="w-full max-w-md aspect-[4/3] sm:aspect-[16/11] perspective-1000 no-select cursor-pointer" onclick="flipCard()">
+      <div id="flip-card-inner" class="flip-card-inner shadow-xl shadow-slate-200/80 rounded-3xl">
+
+        <!-- HALAMAN DEPAN: HANYA KANJI SAJA -->
+        <div class="flip-card-face bg-white border-2 border-slate-200/90 flex items-center justify-center p-6">
+          <div
+            id="card-kanji"
+            class="font-jp font-bold text-slate-900 text-center leading-tight break-keep transition-all duration-200"
+            style="font-size: clamp(3.25rem, 11vw, 5.25rem);"
+          >
+            名前
+          </div>
+        </div>
+
+        <!-- HALAMAN BELAKANG: HANYA HIRAGANA DAN ARTI SAJA -->
+        <div class="flip-card-face flip-card-back bg-gradient-to-br from-white via-slate-50 to-indigo-50/40 border-2 border-indigoJp/25 flex flex-col items-center justify-center p-6 text-center">
+          <div
+            id="card-hiragana"
+            class="font-jp font-bold text-indigoJp leading-snug mb-3"
+            style="font-size: clamp(1.75rem, 6vw, 2.65rem);"
+          >
+            なまえ
+          </div>
+          <div class="w-12 h-1 rounded-full bg-slate-200 mb-3"></div>
+          <div
+            id="card-meaning"
+            class="font-sans font-semibold text-slate-700 leading-snug max-w-xs"
+            style="font-size: clamp(1.15rem, 4vw, 1.55rem);"
+          >
+            nama
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Petunjuk Interaksi Minimal di Luar Kartu -->
+    <p id="tap-hint" class="mt-3.5 text-xs text-slate-400 font-medium flex items-center gap-1.5">
+      <span>👆 Ketuk kartu untuk melihat Hiragana &amp; Arti</span>
+      <span class="hidden sm:inline text-slate-300">• (atau tekan Spasi)</span>
+    </p>
+  </main>
+
+  <!-- Tombol Aksi: AGAIN & GOOD -->
+  <footer class="w-full max-w-md mx-auto px-4 pb-6 pt-2">
+    <div class="grid grid-cols-2 gap-3.5">
+      <!-- Tombol AGAIN -->
+      <button
+        id="btn-again"
+        type="button"
+        onclick="handleAgain()"
+        class="group relative flex flex-col items-center justify-center py-3.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 active:bg-rose-700 active:scale-[0.98] text-white font-bold shadow-md shadow-rose-500/20 transition cursor-pointer"
+      >
+        <span class="text-base sm:text-lg tracking-wide">AGAIN</span>
+        <span class="text-[11px] font-normal text-rose-100 mt-0.5">Ulangi +10 soal lagi</span>
+      </button>
+
+      <!-- Tombol GOOD -->
+      <button
+        id="btn-good"
+        type="button"
+        onclick="handleGood()"
+        class="group relative flex flex-col items-center justify-center py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 active:scale-[0.98] text-white font-bold shadow-md shadow-emerald-600/25 transition cursor-pointer"
+      >
+        <span class="text-base sm:text-lg tracking-wide">GOOD</span>
+        <span class="text-[11px] font-normal text-emerald-100 mt-0.5">Ingat (putaran berikutnya)</span>
+      </button>
+    </div>
+
+    <div class="mt-3 text-center text-[11px] text-slate-400 hidden sm:block">
+      Pintasan Keyboard: <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">Spasi</kbd> Balik Kartu &nbsp;|&nbsp;
+      <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">1</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">←</kbd> AGAIN &nbsp;|&nbsp;
+      <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">2</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">→</kbd> GOOD
+    </div>
+  </footer>
+
+  <!-- Modal Konfirmasi Reset (Pengganti confirm() bawaan) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-card-in">
+      <h2 class="text-lg font-bold text-slate-800">Mulai Ulang Putaran?</h2>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Semua kanji pada level yang dipilih akan dikembalikan ke awal (soal ke-1) dan putaran di-reset menjadi Ke-1.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          onclick="executeResetCycle()"
+          class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-indigoJp hover:bg-indigoJp/90 text-white transition"
+        >
+          Ya, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DATABASE LENGKAP KANJI JFT BASIC A2
+     * Sumber: Kanji-JFT-Basic-A2_2.pdf (Halaman 1 - 13)
+     * Mencakup seluruh kosakata Level A1, Level A2.1, dan Level A2.2
+     * Termasuk perbaikan karakter OCR:
+     * 一 = いち, 二 = に, 七 = なな, 十 = じゅう, 万 = まん, ~円 = ~えん,
+     * 皿 = さら, 口 = くち, 山 = やま, ~点 = ~てん, 袋 = ふくろ, 毎年 = まいとし
+     */
+    const KANJI_DATA = [
+      // ==================== LEVEL A1 (Halaman 1 - 3) ====================
+      // Bab 3
+      { level: "A1", kanji: "名前", hiragana: "なまえ", meaning: "nama" },
+      { level: "A1", kanji: "国", hiragana: "くに", meaning: "negara" },
+      { level: "A1", kanji: "私", hiragana: "わたし", meaning: "saya" },
+      // Bab 4
+      { level: "A1", kanji: "父", hiragana: "ちち", meaning: "ayah (saya)" },
+      { level: "A1", kanji: "母", hiragana: "はは", meaning: "ibu (saya)" },
+      { level: "A1", kanji: "子ども", hiragana: "こども", meaning: "anak (saya)" },
+      { level: "A1", kanji: "日本", hiragana: "にほん", meaning: "Jepang" },
+      // Bab 5
+      { level: "A1", kanji: "水", hiragana: "みず", meaning: "air" },
+      { level: "A1", kanji: "食べる", hiragana: "たべる", meaning: "makan" },
+      { level: "A1", kanji: "飲む", hiragana: "のむ", meaning: "minum" },
+      // Bab 6
+      { level: "A1", kanji: "魚", hiragana: "さかな", meaning: "ikan" },
+      { level: "A1", kanji: "肉", hiragana: "にく", meaning: "daging" },
+      { level: "A1", kanji: "好き(な)", hiragana: "すき(な)", meaning: "suka" },
+      // Bab 7
+      { level: "A1", kanji: "家", hiragana: "いえ", meaning: "rumah" },
+      { level: "A1", kanji: "新しい", hiragana: "あたらしい", meaning: "baru" },
+      { level: "A1", kanji: "広い", hiragana: "ひろい", meaning: "luas" },
+      { level: "A1", kanji: "古い", hiragana: "ふるい", meaning: "kuno, tua" },
+      // Bab 8
+      { level: "A1", kanji: "上", hiragana: "うえ", meaning: "atas" },
+      { level: "A1", kanji: "下", hiragana: "した", meaning: "bawah" },
+      { level: "A1", kanji: "中", hiragana: "なか", meaning: "dalam" },
+      // Bab 9
+      { level: "A1", kanji: "月曜日", hiragana: "げつようび", meaning: "Senin" },
+      { level: "A1", kanji: "火曜日", hiragana: "かようび", meaning: "Selasa" },
+      { level: "A1", kanji: "水曜日", hiragana: "すいようび", meaning: "Rabu" },
+      { level: "A1", kanji: "木曜日", hiragana: "もくようび", meaning: "Kamis" },
+      { level: "A1", kanji: "金曜日", hiragana: "きんようび", meaning: "Jumat" },
+      { level: "A1", kanji: "土曜日", hiragana: "どようび", meaning: "Sabtu" },
+      { level: "A1", kanji: "日曜日", hiragana: "にちようび", meaning: "Minggu" },
+      // Bab 10
+      { level: "A1", kanji: "朝", hiragana: "あさ", meaning: "pagi" },
+      { level: "A1", kanji: "昼", hiragana: "ひる", meaning: "siang" },
+      { level: "A1", kanji: "夜", hiragana: "よる", meaning: "malam" },
+      { level: "A1", kanji: "~時", hiragana: "~じ", meaning: "jam ..." },
+      { level: "A1", kanji: "~分", hiragana: "~ふん/ぷん", meaning: "menit" },
+      { level: "A1", kanji: "~半", hiragana: "~はん", meaning: "..:30 (setengah)" },
+      { level: "A1", kanji: "~枚", hiragana: "~まい", meaning: "lembar" },
+      // Bab 11
+      { level: "A1", kanji: "読む", hiragana: "よむ", meaning: "membaca" },
+      { level: "A1", kanji: "聞く", hiragana: "きく", meaning: "mendengar" },
+      { level: "A1", kanji: "見る", hiragana: "みる", meaning: "menonton, melihat" },
+      { level: "A1", kanji: "本", hiragana: "ほん", meaning: "buku" },
+      { level: "A1", kanji: "友だち", hiragana: "ともだち", meaning: "teman" },
+      { level: "A1", kanji: "何", hiragana: "なに/なん", meaning: "apa" },
+      // Bab 12
+      { level: "A1", kanji: "~年", hiragana: "~ねん", meaning: "tahun" },
+      { level: "A1", kanji: "~月", hiragana: "~がつ", meaning: "bulan" },
+      { level: "A1", kanji: "~日", hiragana: "~にち", meaning: "tanggal ..." },
+      { level: "A1", kanji: "今日", hiragana: "きょう", meaning: "hari ini" },
+      { level: "A1", kanji: "今週", hiragana: "こんしゅう", meaning: "minggu ini" },
+      { level: "A1", kanji: "今度", hiragana: "こんど", meaning: "kali ini" },
+      // Bab 13
+      { level: "A1", kanji: "東", hiragana: "ひがし", meaning: "timur" },
+      { level: "A1", kanji: "南", hiragana: "みなみ", meaning: "selatan" },
+      { level: "A1", kanji: "西", hiragana: "にし", meaning: "barat" },
+      { level: "A1", kanji: "北", hiragana: "きた", meaning: "utara" },
+      { level: "A1", kanji: "会社", hiragana: "かいしゃ", meaning: "perusahaan" },
+      { level: "A1", kanji: "来る", hiragana: "くる", meaning: "datang" },
+      { level: "A1", kanji: "行く", hiragana: "いく", meaning: "pergi" },
+      { level: "A1", kanji: "乗る", hiragana: "のる", meaning: "naik" },
+      // Bab 14
+      { level: "A1", kanji: "大きい", hiragana: "おおきい", meaning: "besar" },
+      { level: "A1", kanji: "小さい", hiragana: "ちいさい", meaning: "kecil" },
+      { level: "A1", kanji: "高い", hiragana: "たかい", meaning: "tinggi, mahal" },
+      { level: "A1", kanji: "低い", hiragana: "ひくい", meaning: "rendah" },
+      { level: "A1", kanji: "前", hiragana: "まえ", meaning: "depan" },
+      { level: "A1", kanji: "後ろ", hiragana: "うしろ", meaning: "belakang" },
+      { level: "A1", kanji: "横", hiragana: "よこ", meaning: "sebelah" },
+      // Bab 15
+      { level: "A1", kanji: "入口", hiragana: "いりぐち", meaning: "pintu masuk" },
+      { level: "A1", kanji: "出口", hiragana: "でぐち", meaning: "pintu keluar" },
+      { level: "A1", kanji: "~階", hiragana: "~かい", meaning: "lantai ..." },
+      { level: "A1", kanji: "押す", hiragana: "おす", meaning: "dorong" },
+      { level: "A1", kanji: "引く", hiragana: "ひく", meaning: "tarik" },
+      { level: "A1", kanji: "安い", hiragana: "やすい", meaning: "murah" },
+      // Bab 16
+      { level: "A1", kanji: "一", hiragana: "いち", meaning: "satu" },
+      { level: "A1", kanji: "二", hiragana: "に", meaning: "dua" },
+      { level: "A1", kanji: "三", hiragana: "さん", meaning: "tiga" },
+      { level: "A1", kanji: "四", hiragana: "よん", meaning: "empat" },
+      { level: "A1", kanji: "五", hiragana: "ご", meaning: "lima" },
+      { level: "A1", kanji: "六", hiragana: "ろく", meaning: "enam" },
+      { level: "A1", kanji: "七", hiragana: "なな", meaning: "tujuh" },
+      { level: "A1", kanji: "八", hiragana: "はち", meaning: "delapan" },
+      { level: "A1", kanji: "九", hiragana: "きゅう", meaning: "sembilan" },
+      { level: "A1", kanji: "十", hiragana: "じゅう", meaning: "sepuluh" },
+      // Bab 17
+      { level: "A1", kanji: "百", hiragana: "ひゃく", meaning: "seratus" },
+      { level: "A1", kanji: "千", hiragana: "せん", meaning: "seribu" },
+      { level: "A1", kanji: "万", hiragana: "まん", meaning: "puluh ribu" },
+      { level: "A1", kanji: "~円", hiragana: "~えん", meaning: "yen" },
+      { level: "A1", kanji: "休み", hiragana: "やすみ", meaning: "hari libur, istirahat" },
+      { level: "A1", kanji: "映画", hiragana: "えいが", meaning: "film" },
+      { level: "A1", kanji: "日本語", hiragana: "にほんご", meaning: "bahasa Jepang" },
+      { level: "A1", kanji: "勉強する", hiragana: "べんきょうする", meaning: "belajar" },
+      { level: "A1", kanji: "買う", hiragana: "かう", meaning: "membeli" },
+      // Bab 18
+      { level: "A1", kanji: "温泉", hiragana: "おんせん", meaning: "sumber air panas" },
+      { level: "A1", kanji: "予定", hiragana: "よてい", meaning: "rencana" },
+      { level: "A1", kanji: "来週", hiragana: "らいしゅう", meaning: "minggu depan" },
+      { level: "A1", kanji: "会う", hiragana: "あう", meaning: "bertemu" },
+      { level: "A1", kanji: "入る", hiragana: "はいる", meaning: "masuk" },
+      { level: "A1", kanji: "旅行する", hiragana: "りょこうする", meaning: "berwisata" },
+
+      // ==================== LEVEL A2.1 (Halaman 4 - 8) ====================
+      // Bab 1
+      { level: "A2.1", kanji: "学生", hiragana: "がくせい", meaning: "mahasiswa" },
+      { level: "A2.1", kanji: "学校", hiragana: "がっこう", meaning: "sekolah" },
+      { level: "A2.1", kanji: "生活", hiragana: "せいかつ", meaning: "kehidupan" },
+      { level: "A2.1", kanji: "去年", hiragana: "きょねん", meaning: "tahun lalu" },
+      { level: "A2.1", kanji: "先週", hiragana: "せんしゅう", meaning: "minggu lalu" },
+      { level: "A2.1", kanji: "仕事", hiragana: "しごと", meaning: "pekerjaan" },
+      { level: "A2.1", kanji: "元気(な)", hiragana: "げんき(な)", meaning: "sehat, bersemangat" },
+      { level: "A2.1", kanji: "忙しい", hiragana: "いそがしい", meaning: "sibuk" },
+      { level: "A2.1", kanji: "働く", hiragana: "はたらく", meaning: "bekerja" },
+      { level: "A2.1", kanji: "作る", hiragana: "つくる", meaning: "membuat, menanam" },
+      // Bab 2
+      { level: "A2.1", kanji: "人", hiragana: "ひと", meaning: "orang" },
+      { level: "A2.1", kanji: "~人", hiragana: "~にん", meaning: "orang (jumlah)" },
+      { level: "A2.1", kanji: "~人", hiragana: "~じん", meaning: "orang (kebangsaan)" },
+      { level: "A2.1", kanji: "犬", hiragana: "いぬ", meaning: "anjing" },
+      { level: "A2.1", kanji: "家族", hiragana: "かぞく", meaning: "keluarga" },
+      { level: "A2.1", kanji: "夕方", hiragana: "ゆうがた", meaning: "sore" },
+      { level: "A2.1", kanji: "英語", hiragana: "えいご", meaning: "bahasa Inggris" },
+      { level: "A2.1", kanji: "音楽", hiragana: "おんがく", meaning: "musik" },
+      { level: "A2.1", kanji: "習う", hiragana: "ならう", meaning: "belajar" },
+      { level: "A2.1", kanji: "話す", hiragana: "はなす", meaning: "berbicara" },
+      { level: "A2.1", kanji: "出かける", hiragana: "でかける", meaning: "pergi keluar" },
+      // Bab 3
+      { level: "A2.1", kanji: "季節", hiragana: "きせつ", meaning: "musim" },
+      { level: "A2.1", kanji: "春", hiragana: "はる", meaning: "musim semi" },
+      { level: "A2.1", kanji: "夏", hiragana: "なつ", meaning: "musim panas" },
+      { level: "A2.1", kanji: "秋", hiragana: "あき", meaning: "musim gugur" },
+      { level: "A2.1", kanji: "冬", hiragana: "ふゆ", meaning: "musim dingin" },
+      { level: "A2.1", kanji: "花", hiragana: "はな", meaning: "bunga" },
+      { level: "A2.1", kanji: "同じ", hiragana: "おなじ", meaning: "sama" },
+      { level: "A2.1", kanji: "暑い", hiragana: "あつい", meaning: "(cuaca) panas" },
+      { level: "A2.1", kanji: "寒い", hiragana: "さむい", meaning: "(cuaca) dingin" },
+      // Bab 4
+      { level: "A2.1", kanji: "天気", hiragana: "てんき", meaning: "cuaca" },
+      { level: "A2.1", kanji: "晴れ", hiragana: "はれ", meaning: "(cuaca) cerah" },
+      { level: "A2.1", kanji: "雨", hiragana: "あめ", meaning: "hujan" },
+      { level: "A2.1", kanji: "雪", hiragana: "ゆき", meaning: "salju" },
+      { level: "A2.1", kanji: "風", hiragana: "かぜ", meaning: "angin" },
+      { level: "A2.1", kanji: "今", hiragana: "いま", meaning: "sekarang" },
+      { level: "A2.1", kanji: "昨日", hiragana: "きのう", meaning: "kemarin" },
+      { level: "A2.1", kanji: "明日", hiragana: "あした", meaning: "besok" },
+      { level: "A2.1", kanji: "毎日", hiragana: "まいにち", meaning: "setiap hari" },
+      { level: "A2.1", kanji: "強い", hiragana: "つよい", meaning: "kuat" },
+      // Bab 5
+      { level: "A2.1", kanji: "町", hiragana: "まち", meaning: "kota" },
+      { level: "A2.1", kanji: "店", hiragana: "みせ", meaning: "toko" },
+      { level: "A2.1", kanji: "食堂", hiragana: "しょくどう", meaning: "kantin" },
+      { level: "A2.1", kanji: "便利(な)", hiragana: "べんり(な)", meaning: "praktis" },
+      { level: "A2.1", kanji: "不便(な)", hiragana: "ふべん(な)", meaning: "tidak praktis" },
+      { level: "A2.1", kanji: "静か(な)", hiragana: "しずか(な)", meaning: "tenang" },
+      { level: "A2.1", kanji: "有名(な)", hiragana: "ゆうめい(な)", meaning: "ternama, terkenal" },
+      { level: "A2.1", kanji: "多い", hiragana: "おおい", meaning: "banyak" },
+      { level: "A2.1", kanji: "少ない", hiragana: "すくない", meaning: "sedikit" },
+      { level: "A2.1", kanji: "遠い", hiragana: "とおい", meaning: "jauh" },
+      // Bab 6
+      { level: "A2.1", kanji: "道", hiragana: "みち", meaning: "jalan" },
+      { level: "A2.1", kanji: "公園", hiragana: "こうえん", meaning: "taman" },
+      { level: "A2.1", kanji: "銀行", hiragana: "ぎんこう", meaning: "bank" },
+      { level: "A2.1", kanji: "お寺", hiragana: "おてら", meaning: "kuil Buddha" },
+      { level: "A2.1", kanji: "神社", hiragana: "じんじゃ", meaning: "kuil Shinto" },
+      { level: "A2.1", kanji: "右", hiragana: "みぎ", meaning: "kanan" },
+      { level: "A2.1", kanji: "左", hiragana: "ひだり", meaning: "kiri" },
+      { level: "A2.1", kanji: "近く", hiragana: "ちかく", meaning: "(di) dekat" },
+      { level: "A2.1", kanji: "車", hiragana: "くるま", meaning: "mobil" },
+      { level: "A2.1", kanji: "送る", hiragana: "おくる", meaning: "mengantar" },
+      // Bab 7
+      { level: "A2.1", kanji: "時間", hiragana: "じかん", meaning: "waktu" },
+      { level: "A2.1", kanji: "場所", hiragana: "ばしょ", meaning: "tempat" },
+      { level: "A2.1", kanji: "駅", hiragana: "えき", meaning: "stasiun" },
+      { level: "A2.1", kanji: "受付", hiragana: "うけつけ", meaning: "bagian resepsionis" },
+      { level: "A2.1", kanji: "門", hiragana: "もん", meaning: "gerbang" },
+      { level: "A2.1", kanji: "電車", hiragana: "でんしゃ", meaning: "kereta (listrik)" },
+      { level: "A2.1", kanji: "待つ", hiragana: "まつ", meaning: "menunggu" },
+      { level: "A2.1", kanji: "止まる", hiragana: "とまる", meaning: "berhenti" },
+      { level: "A2.1", kanji: "着く", hiragana: "つく", meaning: "tiba" },
+      { level: "A2.1", kanji: "急ぐ", hiragana: "いそぐ", meaning: "bergegas" },
+      // Bab 8
+      { level: "A2.1", kanji: "お金", hiragana: "おかね", meaning: "uang" },
+      { level: "A2.1", kanji: "食事", hiragana: "しょくじ", meaning: "makan" },
+      { level: "A2.1", kanji: "~店", hiragana: "~てん", meaning: "toko ..." },
+      { level: "A2.1", kanji: "博物館", hiragana: "はくぶつかん", meaning: "museum" },
+      { level: "A2.1", kanji: "動物園", hiragana: "どうぶつえん", meaning: "kebun binatang" },
+      { level: "A2.1", kanji: "試合", hiragana: "しあい", meaning: "pertandingan" },
+      { level: "A2.1", kanji: "楽しい", hiragana: "たのしい", meaning: "menyenangkan" },
+      { level: "A2.1", kanji: "難しい", hiragana: "むずかしい", meaning: "sulit, susah" },
+      { level: "A2.1", kanji: "登る", hiragana: "のぼる", meaning: "mendaki" },
+      // Bab 9
+      { level: "A2.1", kanji: "高校", hiragana: "こうこう", meaning: "SMA" },
+      { level: "A2.1", kanji: "大学", hiragana: "だいがく", meaning: "universitas" },
+      { level: "A2.1", kanji: "練習", hiragana: "れんしゅう", meaning: "latihan" },
+      { level: "A2.1", kanji: "漢字", hiragana: "かんじ", meaning: "kanji" },
+      { level: "A2.1", kanji: "無料", hiragana: "むりょう", meaning: "gratis" },
+      { level: "A2.1", kanji: "言う", hiragana: "いう", meaning: "berkata" },
+      { level: "A2.1", kanji: "書く", hiragana: "かく", meaning: "menulis" },
+      { level: "A2.1", kanji: "貸す", hiragana: "かす", meaning: "meminjamkan" },
+      { level: "A2.1", kanji: "教える", hiragana: "おしえる", meaning: "mengajarkan" },
+      { level: "A2.1", kanji: "説明する", hiragana: "せつめいする", meaning: "menjelaskan" },
+      // Bab 10
+      { level: "A2.1", kanji: "午前", hiragana: "ごぜん", meaning: "pagi (a.m.)" },
+      { level: "A2.1", kanji: "午後", hiragana: "ごご", meaning: "siang, sore, malam (p.m.)" },
+      { level: "A2.1", kanji: "教科書", hiragana: "きょうかしょ", meaning: "buku pelajaran" },
+      { level: "A2.1", kanji: "教室", hiragana: "きょうしつ", meaning: "ruang kelas" },
+      { level: "A2.1", kanji: "先生", hiragana: "せんせい", meaning: "guru" },
+      { level: "A2.1", kanji: "全部", hiragana: "ぜんぶ", meaning: "semuanya" },
+      { level: "A2.1", kanji: "~回", hiragana: "~かい", meaning: "... kali" },
+      { level: "A2.1", kanji: "参加する", hiragana: "さんかする", meaning: "mengikuti" },
+      { level: "A2.1", kanji: "用意する", hiragana: "よういする", meaning: "mempersiapkan" },
+      // Bab 11
+      { level: "A2.1", kanji: "飲み物", hiragana: "のみもの", meaning: "minuman" },
+      { level: "A2.1", kanji: "お茶", hiragana: "おちゃ", meaning: "teh" },
+      { level: "A2.1", kanji: "お酒", hiragana: "おさけ", meaning: "alkohol" },
+      { level: "A2.1", kanji: "材料", hiragana: "ざいりょう", meaning: "bahan" },
+      { level: "A2.1", kanji: "野菜", hiragana: "やさい", meaning: "sayur" },
+      { level: "A2.1", kanji: "牛肉", hiragana: "ぎゅうにく", meaning: "daging sapi" },
+      { level: "A2.1", kanji: "豚肉", hiragana: "ぶたにく", meaning: "daging babi" },
+      { level: "A2.1", kanji: "皿", hiragana: "さら", meaning: "piring" },
+      { level: "A2.1", kanji: "売る", hiragana: "うる", meaning: "menjual" },
+      { level: "A2.1", kanji: "持って行く", hiragana: "もっていく", meaning: "membawa pergi" },
+      // Bab 12
+      { level: "A2.1", kanji: "卵", hiragana: "たまご", meaning: "telur" },
+      { level: "A2.1", kanji: "料理", hiragana: "りょうり", meaning: "masakan" },
+      { level: "A2.1", kanji: "お湯", hiragana: "おゆ", meaning: "air panas" },
+      { level: "A2.1", kanji: "調理方法", hiragana: "ちょうりほうほう", meaning: "cara masak" },
+      { level: "A2.1", kanji: "少し", hiragana: "すこし", meaning: "sedikit" },
+      { level: "A2.1", kanji: "味", hiragana: "あじ", meaning: "rasa" },
+      { level: "A2.1", kanji: "甘い", hiragana: "あまい", meaning: "manis" },
+      { level: "A2.1", kanji: "辛い", hiragana: "からい", meaning: "pedas" },
+      { level: "A2.1", kanji: "苦手(な)", hiragana: "にがて(な)", meaning: "kurang suka" },
+      // Bab 13
+      { level: "A2.1", kanji: "コピー機", hiragana: "コピーき", meaning: "mesin fotokopi" },
+      { level: "A2.1", kanji: "数字", hiragana: "すうじ", meaning: "angka" },
+      { level: "A2.1", kanji: "電気", hiragana: "でんき", meaning: "lampu, listrik" },
+      { level: "A2.1", kanji: "音", hiragana: "おと", meaning: "bunyi" },
+      { level: "A2.1", kanji: "机", hiragana: "つくえ", meaning: "meja tulis, meja kerja" },
+      { level: "A2.1", kanji: "都合", hiragana: "つごう", meaning: "kondisi (untuk hadir)" },
+      { level: "A2.1", kanji: "悪い", hiragana: "わるい", meaning: "buruk" },
+      { level: "A2.1", kanji: "動く", hiragana: "うごく", meaning: "bergerak" },
+      { level: "A2.1", kanji: "使う", hiragana: "つかう", meaning: "menggunakan" },
+      { level: "A2.1", kanji: "終わる", hiragana: "おわる", meaning: "selesai" },
+      { level: "A2.1", kanji: "お願いする", hiragana: "おねがいする", meaning: "tolong, memohon" },
+      // Bab 14
+      { level: "A2.1", kanji: "用事", hiragana: "ようじ", meaning: "urusan" },
+      { level: "A2.1", kanji: "氏名", hiragana: "しめい", meaning: "nama lengkap" },
+      { level: "A2.1", kanji: "理由", hiragana: "りゆう", meaning: "alasan" },
+      { level: "A2.1", kanji: "連絡先", hiragana: "れんらくさき", meaning: "kontak yang dapat dihubungi" },
+      { level: "A2.1", kanji: "別に", hiragana: "べつに", meaning: "secara khusus" },
+      { level: "A2.1", kanji: "早く", hiragana: "はやくだ / はやく", meaning: "lebih awal, cepat" },
+      { level: "A2.1", kanji: "吸う", hiragana: "すう", meaning: "mengisap (rokok)" },
+      { level: "A2.1", kanji: "取る", hiragana: "とる", meaning: "mengambil" },
+      { level: "A2.1", kanji: "帰る", hiragana: "かえる", meaning: "pulang" },
+      { level: "A2.1", kanji: "伝える", hiragana: "つたえる", meaning: "menyampaikan" },
+      // Bab 15
+      { level: "A2.1", kanji: "熱", hiragana: "ねつ", meaning: "demam" },
+      { level: "A2.1", kanji: "薬", hiragana: "くすり", meaning: "obat" },
+      { level: "A2.1", kanji: "病気", hiragana: "びょうき", meaning: "sakit, penyakit" },
+      { level: "A2.1", kanji: "病院", hiragana: "びょういん", meaning: "rumah sakit" },
+      { level: "A2.1", kanji: "医者", hiragana: "いしゃ", meaning: "dokter" },
+      { level: "A2.1", kanji: "住所", hiragana: "じゅうしょ", meaning: "alamat" },
+      { level: "A2.1", kanji: "~才", hiragana: "~さい", meaning: "berumur ... tahun" },
+      { level: "A2.1", kanji: "痛い", hiragana: "いたい", meaning: "sakit" },
+      { level: "A2.1", kanji: "眠い", hiragana: "ねむい", meaning: "mengantuk" },
+      { level: "A2.1", kanji: "寝る", hiragana: "ねる", meaning: "tidur" },
+      { level: "A2.1", kanji: "記入する", hiragana: "きにゅうする", meaning: "mengisi (formulir)" },
+      // Bab 16
+      { level: "A2.1", kanji: "体", hiragana: "からだ", meaning: "tubuh" },
+      { level: "A2.1", kanji: "顔", hiragana: "かお", meaning: "muka" },
+      { level: "A2.1", kanji: "目", hiragana: "め", meaning: "mata" },
+      { level: "A2.1", kanji: "耳", hiragana: "みみ", meaning: "telinga" },
+      { level: "A2.1", kanji: "口", hiragana: "くち", meaning: "mulut" },
+      { level: "A2.1", kanji: "頭", hiragana: "あたま", meaning: "kepala" },
+      { level: "A2.1", kanji: "足", hiragana: "あし", meaning: "kaki" },
+      { level: "A2.1", kanji: "手", hiragana: "て", meaning: "tangan" },
+      { level: "A2.1", kanji: "起きる", hiragana: "おきる", meaning: "bangun" },
+      { level: "A2.1", kanji: "歩く", hiragana: "あるく", meaning: "berjalan kaki" },
+      { level: "A2.1", kanji: "走る", hiragana: "はしる", meaning: "berlari" },
+      { level: "A2.1", kanji: "運動する", hiragana: "うんどうする", meaning: "berolahraga" },
+      // Bab 17
+      { level: "A2.1", kanji: "お父さん", hiragana: "おとうさん", meaning: "ayah (Anda)" },
+      { level: "A2.1", kanji: "お母さん", hiragana: "おかあさん", meaning: "ibu (Anda)" },
+      { level: "A2.1", kanji: "兄", hiragana: "あに", meaning: "kakak laki-laki (saya)" },
+      { level: "A2.1", kanji: "お兄さん", hiragana: "おにいさん", meaning: "kakak laki-laki" },
+      { level: "A2.1", kanji: "姉", hiragana: "あね", meaning: "kakak perempuan (saya)" },
+      { level: "A2.1", kanji: "お姉さん", hiragana: "おねえさん", meaning: "kakak perempuan" },
+      { level: "A2.1", kanji: "弟", hiragana: "おとうと", meaning: "adik laki-laki (saya)" },
+      { level: "A2.1", kanji: "妹", hiragana: "いもうと", meaning: "adik perempuan (saya)" },
+      { level: "A2.1", kanji: "夫", hiragana: "おっと", meaning: "suami (saya)" },
+      { level: "A2.1", kanji: "妻", hiragana: "つま", meaning: "istri (saya)" },
+      { level: "A2.1", kanji: "両親", hiragana: "りょうしん", meaning: "kedua orangtua (saya)" },
+      // Bab 18
+      { level: "A2.1", kanji: "男の子", hiragana: "おとこのこ", meaning: "anak laki-laki" },
+      { level: "A2.1", kanji: "女の子", hiragana: "おんなのこ", meaning: "anak perempuan" },
+      { level: "A2.1", kanji: "お祝い", hiragana: "おいわい", meaning: "merayakan" },
+      { level: "A2.1", kanji: "誕生日", hiragana: "たんじょうび", meaning: "ulang tahun" },
+      { level: "A2.1", kanji: "結婚", hiragana: "けっこん", meaning: "pernikahan" },
+      { level: "A2.1", kanji: "時計", hiragana: "とけい", meaning: "jam" },
+      { level: "A2.1", kanji: "幸せ(な)", hiragana: "しあわせ(な)", meaning: "bahagia" },
+      { level: "A2.1", kanji: "生まれる", hiragana: "うまれる", meaning: "lahir" },
+      { level: "A2.1", kanji: "思う", hiragana: "おもう", meaning: "(saya) rasa" },
+      { level: "A2.1", kanji: "選ぶ", hiragana: "えらぶ", meaning: "memilih" },
+      { level: "A2.1", kanji: "合格する", hiragana: "ごうかくする", meaning: "lulus (ujian)" },
+
+      // ==================== LEVEL A2.2 (Halaman 9 - 13) ====================
+      // Bab 1
+      { level: "A2.2", kanji: "山", hiragana: "やま", meaning: "gunung" },
+      { level: "A2.2", kanji: "川", hiragana: "かわ", meaning: "sungai" },
+      { level: "A2.2", kanji: "海", hiragana: "うみ", meaning: "laut" },
+      { level: "A2.2", kanji: "島", hiragana: "しま", meaning: "pulau" },
+      { level: "A2.2", kanji: "森", hiragana: "もり", meaning: "hutan" },
+      { level: "A2.2", kanji: "客", hiragana: "きゃく", meaning: "pengunjung, tamu" },
+      { level: "A2.2", kanji: "観光地", hiragana: "かんこうち", meaning: "tempat wisata" },
+      { level: "A2.2", kanji: "意味", hiragana: "いみ", meaning: "arti" },
+      { level: "A2.2", kanji: "経験", hiragana: "けいけん", meaning: "pengalaman" },
+      // Bab 2
+      { level: "A2.2", kanji: "写真", hiragana: "しゃしん", meaning: "foto" },
+      { level: "A2.2", kanji: "歌", hiragana: "うた", meaning: "lagu" },
+      { level: "A2.2", kanji: "歌手", hiragana: "かしゅ", meaning: "penyanyi" },
+      { level: "A2.2", kanji: "上手(な)", hiragana: "じょうず(な)", meaning: "pandai" },
+      { level: "A2.2", kanji: "明るい", hiragana: "あかるい", meaning: "ceria, terang" },
+      { level: "A2.2", kanji: "長い", hiragana: "ながい", meaning: "panjang" },
+      { level: "A2.2", kanji: "短い", hiragana: "みじかい", meaning: "pendek" },
+      { level: "A2.2", kanji: "着る", hiragana: "きる", meaning: "memakai (kemeja)" },
+      { level: "A2.2", kanji: "立つ", hiragana: "たつ", meaning: "berdiri" },
+      { level: "A2.2", kanji: "泣く", hiragana: "なく", meaning: "menangis" },
+      // Bab 3
+      { level: "A2.2", kanji: "注文", hiragana: "ちゅうもん", meaning: "pesan (menu)" },
+      { level: "A2.2", kanji: "会計", hiragana: "かいけい", meaning: "kasir, totalnya" },
+      { level: "A2.2", kanji: "予約", hiragana: "よやく", meaning: "reservasi (tempat)" },
+      { level: "A2.2", kanji: "電話番号", hiragana: "でんわばんごう", meaning: "nomor telepon" },
+      { level: "A2.2", kanji: "~様", hiragana: "~さま", meaning: "Tuan/Nyonya ..." },
+      { level: "A2.2", kanji: "ご飯", hiragana: "ごはん", meaning: "nasi" },
+      { level: "A2.2", kanji: "牛乳", hiragana: "ぎゅうにゅう", meaning: "susu sapi" },
+      { level: "A2.2", kanji: "生", hiragana: "なま", meaning: "mentah" },
+      { level: "A2.2", kanji: "禁煙", hiragana: "きんえん", meaning: "dilarang merokok" },
+      { level: "A2.2", kanji: "自由", hiragana: "じゆう", meaning: "bebas" },
+      // Bab 4
+      { level: "A2.2", kanji: "塩", hiragana: "しお", meaning: "garam" },
+      { level: "A2.2", kanji: "油", hiragana: "あぶら", meaning: "minyak" },
+      { level: "A2.2", kanji: "量", hiragana: "りょう", meaning: "porsi" },
+      { level: "A2.2", kanji: "~方", hiragana: "~かた", meaning: "cara ..." },
+      { level: "A2.2", kanji: "~屋", hiragana: "~や", meaning: "warung, toko" },
+      { level: "A2.2", kanji: "満足(な)", hiragana: "まんぞく(な)", meaning: "puas" },
+      { level: "A2.2", kanji: "切る", hiragana: "きる", meaning: "memotong" },
+      { level: "A2.2", kanji: "焼く", hiragana: "やく", meaning: "memanggang" },
+      { level: "A2.2", kanji: "入れる", hiragana: "いれる", meaning: "memasukkan" },
+      // Bab 5
+      { level: "A2.2", kanji: "自然", hiragana: "しぜん", meaning: "alam" },
+      { level: "A2.2", kanji: "交通", hiragana: "こうつう", meaning: "transportasi" },
+      { level: "A2.2", kanji: "船", hiragana: "ふね", meaning: "kapal" },
+      { level: "A2.2", kanji: "自転車", hiragana: "じてんしゃ", meaning: "sepeda" },
+      { level: "A2.2", kanji: "旅館", hiragana: "りょかん", meaning: "penginapan tradisional" },
+      { level: "A2.2", kanji: "東京", hiragana: "とうきょう", meaning: "Tokyo" },
+      { level: "A2.2", kanji: "計画", hiragana: "けいかく", meaning: "rencana" },
+      { level: "A2.2", kanji: "遊ぶ", hiragana: "あそぶ", meaning: "bermain" },
+      { level: "A2.2", kanji: "調べる", hiragana: "しらべる", meaning: "mencari tahu, memeriksa" },
+      { level: "A2.2", kanji: "出発する", hiragana: "しゅっぱつする", meaning: "berangkat" },
+      { level: "A2.2", kanji: "運転する", hiragana: "うんてんする", meaning: "menyetir" },
+      // Bab 6
+      { level: "A2.2", kanji: "事故", hiragana: "じこ", meaning: "kecelakaan" },
+      { level: "A2.2", kanji: "故障", hiragana: "こしょう", meaning: "kerusakan" },
+      { level: "A2.2", kanji: "指定席", hiragana: "していせき", meaning: "tempat duduk reservasi" },
+      { level: "A2.2", kanji: "週末", hiragana: "しゅうまつ", meaning: "akhir pekan" },
+      { level: "A2.2", kanji: "絵", hiragana: "え", meaning: "gambar, lukisan" },
+      { level: "A2.2", kanji: "空", hiragana: "そら", meaning: "langit" },
+      { level: "A2.2", kanji: "泳ぐ", hiragana: "およぐ", meaning: "berenang" },
+      { level: "A2.2", kanji: "光る", hiragana: "ひかる", meaning: "bersinar" },
+      { level: "A2.2", kanji: "到着する", hiragana: "とうちゃくする", meaning: "tiba" },
+      // Bab 7
+      { level: "A2.2", kanji: "お知らせ", hiragana: "おしらせ", meaning: "pemberitahuan" },
+      { level: "A2.2", kanji: "今月", hiragana: "こんげつ", meaning: "bulan ini" },
+      { level: "A2.2", kanji: "水道", hiragana: "すいどう", meaning: "saluran air" },
+      { level: "A2.2", kanji: "工事", hiragana: "こうじ", meaning: "konstruksi, perbaikan" },
+      { level: "A2.2", kanji: "広場", hiragana: "ひろば", meaning: "alun-alun" },
+      { level: "A2.2", kanji: "場合", hiragana: "ばあい", meaning: "apabila" },
+      { level: "A2.2", kanji: "中止", hiragana: "ちゅうし", meaning: "dibatalkan" },
+      { level: "A2.2", kanji: "条件", hiragana: "じょうけん", meaning: "syarat" },
+      { level: "A2.2", kanji: "~以上", hiragana: "~いじょう", meaning: "ke atas" },
+      { level: "A2.2", kanji: "開く", hiragana: "ひらく", meaning: "menyelenggarakan" },
+      { level: "A2.2", kanji: "生産する", hiragana: "せいさんする", meaning: "memproduksi" },
+      // Bab 8
+      { level: "A2.2", kanji: "来年", hiragana: "らいねん", meaning: "tahun depan" },
+      { level: "A2.2", kanji: "会場", hiragana: "かいじょう", meaning: "tempat (suatu acara)" },
+      { level: "A2.2", kanji: "世界", hiragana: "せかい", meaning: "dunia" },
+      { level: "A2.2", kanji: "体験", hiragana: "たいけん", meaning: "mencoba (pengalaman)" },
+      { level: "A2.2", kanji: "国際交流", hiragana: "こくさいこうりゅう", meaning: "pertukaran internasional" },
+      { level: "A2.2", kanji: "禁止", hiragana: "きんし", meaning: "dilarang" },
+      { level: "A2.2", kanji: "紙", hiragana: "かみ", meaning: "kertas" },
+      { level: "A2.2", kanji: "始まる", hiragana: "はじまる", meaning: "mulai" },
+      { level: "A2.2", kanji: "申し込む", hiragana: "もうしこむ", meaning: "mendaftar" },
+      // Bab 9
+      { level: "A2.2", kanji: "今年", hiragana: "ことし", meaning: "tahun ini" },
+      { level: "A2.2", kanji: "昨年", hiragana: "さくねん", meaning: "tahun lalu" },
+      { level: "A2.2", kanji: "毎年", hiragana: "まいとし", meaning: "setiap tahun" },
+      { level: "A2.2", kanji: "文化", hiragana: "ぶんか", meaning: "kebudayaan" },
+      { level: "A2.2", kanji: "祭り", hiragana: "まつり", meaning: "festival" },
+      { level: "A2.2", kanji: "正月", hiragana: "しょうがつ", meaning: "tahun baru" },
+      { level: "A2.2", kanji: "~式", hiragana: "~しき", meaning: "upacara ..." },
+      { level: "A2.2", kanji: "大人", hiragana: "おとな", meaning: "orang dewasa" },
+      { level: "A2.2", kanji: "米", hiragana: "こめ", meaning: "beras" },
+      { level: "A2.2", kanji: "特別(な)", hiragana: "とくべつ(な)", meaning: "spesial" },
+      // Bab 10
+      { level: "A2.2", kanji: "服", hiragana: "ふく", meaning: "pakaian" },
+      { level: "A2.2", kanji: "袋", hiragana: "ふくろ", meaning: "kantong (belanja)" },
+      { level: "A2.2", kanji: "自分", hiragana: "じぶん", meaning: "diri sendiri" },
+      { level: "A2.2", kanji: "店長", hiragana: "てんちょう", meaning: "kepala toko" },
+      { level: "A2.2", kanji: "全員", hiragana: "ぜんいん", meaning: "semuanya" },
+      { level: "A2.2", kanji: "習慣", hiragana: "しゅうかん", meaning: "kebiasaan" },
+      { level: "A2.2", kanji: "普通", hiragana: "ふつう", meaning: "biasa" },
+      { level: "A2.2", kanji: "暗い", hiragana: "くらい", meaning: "gelap" },
+      { level: "A2.2", kanji: "怒る", hiragana: "おこる", meaning: "marah" },
+      { level: "A2.2", kanji: "入院する", hiragana: "にゅういんする", meaning: "masuk rumah sakit" },
+      // Bab 11
+      { level: "A2.2", kanji: "色", hiragana: "いろ", meaning: "warna" },
+      { level: "A2.2", kanji: "赤", hiragana: "あか", meaning: "merah" },
+      { level: "A2.2", kanji: "青", hiragana: "あお", meaning: "biru" },
+      { level: "A2.2", kanji: "黒", hiragana: "くろ", meaning: "hitam" },
+      { level: "A2.2", kanji: "白", hiragana: "しろ", meaning: "putih" },
+      { level: "A2.2", kanji: "女性", hiragana: "じょせい", meaning: "wanita" },
+      { level: "A2.2", kanji: "男性", hiragana: "だんせい", meaning: "pria" },
+      { level: "A2.2", kanji: "急に", hiragana: "きゅうに", meaning: "tiba-tiba" },
+      { level: "A2.2", kanji: "営業する", hiragana: "えいぎょうする", meaning: "(toko) buka/beroperasi" },
+      { level: "A2.2", kanji: "案内する", hiragana: "あんないする", meaning: "memandu, mengantar" },
+      // Bab 12
+      { level: "A2.2", kanji: "商品", hiragana: "しょうひん", meaning: "produk" },
+      { level: "A2.2", kanji: "値段", hiragana: "ねだん", meaning: "harga" },
+      { level: "A2.2", kanji: "価格", hiragana: "かかく", meaning: "harga" },
+      { level: "A2.2", kanji: "消費税", hiragana: "しょうひぜい", meaning: "pajak" },
+      { level: "A2.2", kanji: "税別", hiragana: "ぜいべつ", meaning: "tidak termasuk pajak" },
+      { level: "A2.2", kanji: "店員", hiragana: "てんいん", meaning: "pegawai toko" },
+      { level: "A2.2", kanji: "親切(な)", hiragana: "しんせつ(な)", meaning: "ramah" },
+      { level: "A2.2", kanji: "重い", hiragana: "おもい", meaning: "berat" },
+      { level: "A2.2", kanji: "軽い", hiragana: "かるい", meaning: "ringan" },
+      { level: "A2.2", kanji: "変わる", hiragana: "かわる", meaning: "berubah" },
+      // Bab 13
+      { level: "A2.2", kanji: "市", hiragana: "し", meaning: "kota" },
+      { level: "A2.2", kanji: "料金", hiragana: "りょうきん", meaning: "biaya" },
+      { level: "A2.2", kanji: "図書館", hiragana: "としょかん", meaning: "perpustakaan" },
+      { level: "A2.2", kanji: "道具", hiragana: "どうぐ", meaning: "alat" },
+      { level: "A2.2", kanji: "~点", hiragana: "~てん", meaning: "item" },
+      { level: "A2.2", kanji: "必要(な)", hiragana: "ひつよう(な)", meaning: "perlu" },
+      { level: "A2.2", kanji: "借りる", hiragana: "かりる", meaning: "meminjam" },
+      { level: "A2.2", kanji: "返す", hiragana: "かえす", meaning: "mengembalikan" },
+      { level: "A2.2", kanji: "開く", hiragana: "あく", meaning: "buka" },
+      { level: "A2.2", kanji: "閉まる", hiragana: "しまる", meaning: "tutup" },
+      { level: "A2.2", kanji: "利用する", hiragana: "りようする", meaning: "memanfaatkan" },
+      // Bab 14
+      { level: "A2.2", kanji: "外国", hiragana: "がいこく", meaning: "luar negeri" },
+      { level: "A2.2", kanji: "情報", hiragana: "じょうほう", meaning: "informasi" },
+      { level: "A2.2", kanji: "相談", hiragana: "そうだん", meaning: "konsultasi" },
+      { level: "A2.2", kanji: "質問", hiragana: "しつもん", meaning: "pertanyaan" },
+      { level: "A2.2", kanji: "窓口", hiragana: "まどぐち", meaning: "loket" },
+      { level: "A2.2", kanji: "郵便局", hiragana: "ゆうびんきょく", meaning: "kantor pos" },
+      { level: "A2.2", kanji: "近所", hiragana: "きんじょ", meaning: "(di) dekat" },
+      { level: "A2.2", kanji: "自動", hiragana: "じどう", meaning: "otomatis" },
+      { level: "A2.2", kanji: "洗う", hiragana: "あらう", meaning: "mencuci" },
+      { level: "A2.2", kanji: "入力する", hiragana: "にゅうりょくする", meaning: "memasukkan (PIN)" },
+      // Bab 15
+      { level: "A2.2", kanji: "温度", hiragana: "おんど", meaning: "suhu" },
+      { level: "A2.2", kanji: "危険", hiragana: "きけん", meaning: "berbahaya" },
+      { level: "A2.2", kanji: "~種類", hiragana: "~しゅるい", meaning: "... jenis" },
+      { level: "A2.2", kanji: "消す", hiragana: "けす", meaning: "memadamkan" },
+      { level: "A2.2", kanji: "捨てる", hiragana: "すてる", meaning: "membuang" },
+      { level: "A2.2", kanji: "出す", hiragana: "だす", meaning: "mengeluarkan (sampah)" },
+      { level: "A2.2", kanji: "分ける", hiragana: "わける", meaning: "membagi" },
+      { level: "A2.2", kanji: "燃える", hiragana: "もえる", meaning: "bisa dibakar" },
+      { level: "A2.2", kanji: "決める", hiragana: "きめる", meaning: "memutuskan" },
+      { level: "A2.2", kanji: "設定する", hiragana: "せっていする", meaning: "mengatur" },
+      // Bab 16
+      { level: "A2.2", kanji: "地震", hiragana: "じしん", meaning: "gempa" },
+      { level: "A2.2", kanji: "台風", hiragana: "たいふう", meaning: "angin topan" },
+      { level: "A2.2", kanji: "外", hiragana: "そと", meaning: "luar" },
+      { level: "A2.2", kanji: "声", hiragana: "こえ", meaning: "suara" },
+      { level: "A2.2", kanji: "危ない", hiragana: "あぶない", meaning: "berbahaya" },
+      { level: "A2.2", kanji: "大切(な)", hiragana: "たいせつ(な)", meaning: "penting, berharga" },
+      { level: "A2.2", kanji: "心配(な)", hiragana: "しんぱい(な)", meaning: "khawatir" },
+      { level: "A2.2", kanji: "集まる", hiragana: "あつまる", meaning: "berkumpul" },
+      { level: "A2.2", kanji: "進む", hiragana: "すすむ", meaning: "maju" },
+      // Bab 17
+      { level: "A2.2", kanji: "最近", hiragana: "さいきん", meaning: "akhir-akhir ini" },
+      { level: "A2.2", kanji: "授業", hiragana: "じゅぎょう", meaning: "pelajaran" },
+      { level: "A2.2", kanji: "問題", hiragana: "もんだい", meaning: "masalah" },
+      { level: "A2.2", kanji: "大変(な)", hiragana: "たいへん(な)", meaning: "berat" },
+      { level: "A2.2", kanji: "困る", hiragana: "こまる", meaning: "merasa kesusahan" },
+      { level: "A2.2", kanji: "違う", hiragana: "ちがう", meaning: "berbeda" },
+      { level: "A2.2", kanji: "慣れる", hiragana: "なれる", meaning: "terbiasa" },
+      { level: "A2.2", kanji: "増える", hiragana: "ふえる", meaning: "bertambah" },
+      { level: "A2.2", kanji: "笑う", hiragana: "わらう", meaning: "tertawa" },
+      { level: "A2.2", kanji: "苦労する", hiragana: "くろうする", meaning: "bersusah payah" },
+      // Bab 18
+      { level: "A2.2", kanji: "希望", hiragana: "きぼう", meaning: "keinginan / harapan" },
+      { level: "A2.2", kanji: "募集", hiragana: "ぼしゅう", meaning: "rekrutmen" },
+      { level: "A2.2", kanji: "特に", hiragana: "とくに", meaning: "terutama" },
+      { level: "A2.2", kanji: "住む", hiragana: "すむ", meaning: "tinggal" },
+      { level: "A2.2", kanji: "建てる", hiragana: "たてる", meaning: "membangun" },
+      { level: "A2.2", kanji: "続ける", hiragana: "つづける", meaning: "melanjutkan" },
+      { level: "A2.2", kanji: "考える", hiragana: "かんがえる", meaning: "berpikir" },
+      { level: "A2.2", kanji: "役に立つ", hiragana: "やくにたつ", meaning: "berguna, bermanfaat" },
+      { level: "A2.2", kanji: "卒業する", hiragana: "そつぎょうする", meaning: "tamat (sekolah)" },
+      { level: "A2.2", kanji: "留学する", hiragana: "りゅうがくする", meaning: "studi di luar negeri" }
+    ];
+
+    // Beri ID unik berurutan sesuai urutan PDF
+    const MASTER_DECK = KANJI_DATA.map((item, idx) => ({
+      ...item,
+      id: idx + 1
+    }));
+
+    // State Aplikasi
+    let state = {
+      selectedLevel: "ALL",   // "ALL" | "A1" | "A2.1" | "A2.2"
+      isShuffled: false,      // false = Urut PDF, true = Acak
+      queue: [],              // Antrean kartu aktif pada putaran saat ini
+      round: 1,               // Putaran ke-X
+      totalAnswered: 0,       // Total kartu yang telah dijawab (GOOD / AGAIN)
+      isFlipped: false        // Status kartu saat ini (depan/belakang)
+    };
+
+    let toastTimeout = null;
+
+    /**
+     * Mengambil daftar kartu berdasarkan filter level saat ini
+     */
+    function getFilteredDeck() {
+      if (state.selectedLevel === "ALL") {
+        return [...MASTER_DECK];
+      }
+      return MASTER_DECK.filter(item => item.level === state.selectedLevel);
+    }
+
+    /**
+     * Algoritma Fisher-Yates untuk mengacak kartu
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Membuat antrean baru untuk satu putaran penuh
+     */
+    function buildRoundQueue() {
+      const base = getFilteredDeck();
+      return state.isShuffled ? shuffleArray(base) : base;
+    }
+
+    /**
+     * Menampilkan notifikasi toast singkat di atas kartu
+     */
+    function showToast(message) {
+      const toastEl = document.getElementById("toast-text");
+      if (!toastEl) return;
+      toastEl.textContent = message;
+      toastEl.classList.remove("opacity-0");
+      toastEl.classList.add("opacity-100");
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove("opacity-100");
+        toastEl.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    /**
+     * Memperbarui angka jumlah kosakata di tab filter
+     */
+    function updateLevelCounts() {
+      document.getElementById("count-ALL").textContent = MASTER_DECK.length;
+      document.getElementById("count-A1").textContent = MASTER_DECK.filter(i => i.level === "A1").length;
+      document.getElementById("count-A2.1").textContent = MASTER_DECK.filter(i => i.level === "A2.1").length;
+      document.getElementById("count-A2.2").textContent = MASTER_DECK.filter(i => i.level === "A2.2").length;
+    }
+
+    /**
+     * Memperbarui tampilan statistik & kartu aktif di layar
+     */
+    function renderCard(animateIn = true) {
+      // Pastikan antrean tidak pernah kosong (Endless Loop)
+      if (state.queue.length === 0) {
+        state.round += 1;
+        state.queue = buildRoundQueue();
+        showToast(`Putaran ke-${state.round} dimulai! Semua kanji kembali tampil.`);
+      }
+
+      const currentCard = state.queue[0];
+      const totalPool = getFilteredDeck().length;
+
+      // Update statistik
+      document.getElementById("stat-round").textContent = `Ke-${state.round}`;
+      document.getElementById("stat-remaining").textContent = state.queue.length;
+      document.getElementById("stat-total-pool").textContent = totalPool;
+      document.getElementById("stat-answered").textContent = state.totalAnswered;
+
+      // Pastikan kartu kembali ke sisi depan sebelum mengganti teks
+      const inner = document.getElementById("flip-card-inner");
+      state.isFlipped = false;
+      inner.classList.remove("is-flipped");
+
+      // Isi konten depan (HANYA KANJI) dan belakang (HANYA HIRAGANA & ARTI)
+      const kanjiEl = document.getElementById("card-kanji");
+      const hiraganaEl = document.getElementById("card-hiragana");
+      const meaningEl = document.getElementById("card-meaning");
+
+      kanjiEl.textContent = currentCard.kanji;
+      hiraganaEl.textContent = currentCard.hiragana;
+      meaningEl.textContent = currentCard.meaning;
+
+      // Penyesuaian ukuran font otomatis jika kanji panjang (4-5 karakter)
+      if (currentCard.kanji.length >= 5) {
+        kanjiEl.style.fontSize = "clamp(2.35rem, 8vw, 3.75rem)";
+      } else if (currentCard.kanji.length === 4) {
+        kanjiEl.style.fontSize = "clamp(2.75rem, 9.5vw, 4.35rem)";
+      } else {
+        kanjiEl.style.fontSize = "clamp(3.35rem, 11.5vw, 5.25rem)";
+      }
+
+      // Update teks petunjuk di luar kartu
+      document.getElementById("tap-hint").innerHTML =
+        '<span>👆 Ketuk kartu untuk melihat Hiragana &amp; Arti</span><span class="hidden sm:inline text-slate-300">• (atau tekan Spasi)</span>';
+
+      // Efek masuk kartu halus
+      if (animateIn) {
+        const wrapper = document.getElementById("card-wrapper");
+        wrapper.classList.remove("animate-card-in");
+        void wrapper.offsetWidth; // trigger reflow
+        wrapper.classList.add("animate-card-in");
+      }
+    }
+
+    /**
+     * Membalik kartu (Depan <-> Belakang)
+     */
+    function flipCard() {
+      const inner = document.getElementById("flip-card-inner");
+      state.isFlipped = !state.isFlipped;
+
+      if (state.isFlipped) {
+        inner.classList.add("is-flipped");
+        document.getElementById("tap-hint").innerHTML =
+          '<span>👆 Ketuk kartu untuk kembali ke Kanji</span><span class="hidden sm:inline text-slate-300">• Pilih AGAIN atau GOOD</span>';
+      } else {
+        inner.classList.remove("is-flipped");
+        document.getElementById("tap-hint").innerHTML =
+          '<span>👆 Ketuk kartu untuk melihat Hiragana &amp; Arti</span><span class="hidden sm:inline text-slate-300">• (atau tekan Spasi)</span>';
+      }
+    }
+
+    /**
+     * Aksi Tombol GOOD (Hijau):
+     * Menghapus kanji yang sudah diingat dari putaran saat ini.
+     * Kanji tersebut tidak akan muncul lagi sampai semua kartu di putaran ini selesai
+     * dan siklus kembali ke soal kanji ke-1 pada putaran berikutnya.
+     */
+    function handleGood() {
+      if (state.queue.length === 0) return;
+      state.queue.shift(); // Keluarkan dari putaran saat ini
+      state.totalAnswered += 1;
+      renderCard(true);
+    }
+
+    /**
+     * Aksi Tombol AGAIN (Merah):
+     * Memasukkan kembali kanji saat ini ke antrean agar muncul lagi
+     * setelah 10 soal berikutnya (indeks ke-10 setelah kartu dikeluarkan,
+     * atau di posisi akhir antrean jika sisa soal kurang dari 10).
+     */
+    function handleAgain() {
+      if (state.queue.length === 0) return;
+      const currentCard = state.queue.shift();
+      state.totalAnswered += 1;
+
+      // Sisipkan setelah 10 soal berikutnya (index 10 pada antrean yang tersisa)
+      const insertIndex = Math.min(10, state.queue.length);
+      state.queue.splice(insertIndex, 0, currentCard);
+
+      showToast(`Diulang setelah ${insertIndex} soal berikutnya`);
+      renderCard(true);
+    }
+
+    /**
+     * Mengganti filter Level (ALL, A1, A2.1, A2.2)
+     */
+    function setLevelFilter(level) {
+      if (state.selectedLevel === level) return;
+      state.selectedLevel = level;
+      state.round = 1;
+      state.queue = buildRoundQueue();
+
+      // Update gaya aktif tab
+      document.querySelectorAll(".level-tab").forEach(btn => {
+        if (btn.dataset.level === level) {
+          btn.classList.add("bg-white", "text-indigoJp", "shadow-xs");
+          btn.classList.remove("text-slate-600");
+        } else {
+          btn.classList.remove("bg-white", "text-indigoJp", "shadow-xs");
+          btn.classList.add("text-slate-600");
+        }
+      });
+
+      const labelText = level === "ALL" ? "Semua Level" : `Level ${level}`;
+      showToast(`Menampilkan ${labelText}`);
+      renderCard(true);
+    }
+
+    /**
+     * Mengubah mode urutan antara Urut PDF dan Acak (Shuffle)
+     */
+    function toggleOrderMode() {
+      state.isShuffled = !state.isShuffled;
+      const iconEl = document.getElementById("order-icon");
+      const labelEl = document.getElementById("order-label");
+
+      if (state.isShuffled) {
+        iconEl.textContent = "🔀";
+        labelEl.textContent = "Acak";
+        state.queue = shuffleArray(state.queue);
+        showToast("Urutan kartu diacak");
+      } else {
+        iconEl.textContent = "🔢";
+        labelEl.textContent = "Urut PDF";
+        // Urutkan sisa kartu di putaran ini kembali sesuai urutan ID PDF
+        state.queue.sort((a, b) => a.id - b.id);
+        showToast("Urutan kartu sesuai PDF");
+      }
+      renderCard(true);
+    }
+
+    /**
+     * Kontrol Modal Reset
+     */
+    function confirmResetCycle() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function executeResetCycle() {
+      closeResetModal();
+      state.round = 1;
+      state.totalAnswered = 0;
+      state.queue = buildRoundQueue();
+      showToast("Putaran di-reset ke soal ke-1");
+      renderCard(true);
+    }
+
+    /**
+     * Dukungan Pintasan Keyboard untuk Desktop
+     */
+    document.addEventListener("keydown", (e) => {
+      // Abaikan jika modal reset sedang terbuka
+      const modalOpen = !document.getElementById("reset-modal").classList.contains("hidden");
+      if (modalOpen) {
+        if (e.key === "Escape") closeResetModal();
+        return;
+      }
+
+      if (e.code === "Space" || e.key === "Enter") {
+        e.preventDefault();
+        flipCard();
+      } else if (e.key === "1" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        handleAgain();
+      } else if (e.key === "2" || e.key === "ArrowRight") {
+        e.preventDefault();
+        handleGood();
+      }
+    });
+
+    /**
+     * Inisialisasi saat halaman dimuat
+     */
+    window.addEventListener("DOMContentLoaded", () => {
+      updateLevelCounts();
+      state.queue = buildRoundQueue();
+      renderCard(false);
+    });
+  </script>
+</body>
+</html>
